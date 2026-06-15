@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ambient OpenCode Gradient</title>
+    <!-- Use Outfit font for a premium, modern feel -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030305;
+            font-family: 'Outfit', sans-serif;
+            color: white;
+        }
+
+        /* The canvas covers the entire screen */
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Controls wrapper with glassmorphism */
+        .controls-container {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 25, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 24px;
+            border-radius: 100px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+
+        .controls-container:hover {
+            background: rgba(20, 20, 25, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        /* Side panel for sliders */
+        .side-panel {
+            position: absolute;
+            top: 50%;
+            right: 40px;
+            transform: translateY(-50%);
+            background: rgba(20, 20, 25, 0.4);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 24px;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            z-index: 10;
+            width: 250px;
+            transition: all 0.3s ease;
+        }
+
+        .side-panel:hover {
+            background: rgba(20, 20, 25, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .side-panel h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: white;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .setting-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .setting-group label {
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        .color-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .color-label {
+            font-size: 14px;
+            font-weight: 400;
+            letter-spacing: 0.5px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        /* Custom styling for color input */
+        .color-input-wrapper {
+            position: relative;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        
+        .color-input-wrapper:hover {
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 52px;
+            height: 52px;
+            border: none;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+
+        .divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        button {
+            background: rgba(255, 255, 255, 0.9);
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 100px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+        }
+
+        button:hover {
+            background: #ffffff;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 255, 255, 0.2);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Download icon SVG */
+        .icon {
+            width: 16px;
+            height: 16px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas"></canvas>
+
+    <!-- Side panel for sliders -->
+    <div class="side-panel">
+        <h3>Adjustments</h3>
+        
+        <div class="setting-group">
+            <label for="sizeSlider"><span>Gradient Size</span> <span id="sizeVal">1.0</span></label>
+            <input type="range" id="sizeSlider" min="0.1" max="3" step="0.1" value="1">
+        </div>
+
+        <div class="setting-group">
+            <label for="complexitySlider"><span>Shape Complexity</span> <span id="compVal">3</span></label>
+            <input type="range" id="complexitySlider" min="1" max="10" step="1" value="3">
+        </div>
+
+        <div class="setting-group">
+            <label for="alphaSlider"><span>Transparency</span> <span id="alphaVal">1.0</span></label>
+            <input type="range" id="alphaSlider" min="0" max="2" step="0.1" value="1">
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="controls-container">
+        <div class="color-group">
+            <span class="color-label">Background</span>
+            <div class="color-input-wrapper">
+                <input type="color" id="bgColorPicker" value="#050508">
+            </div>
+        </div>
+
+        <div class="color-group">
+            <span class="color-label">Primary Tone</span>
+            <div class="color-input-wrapper">
+                <!-- A soft, greyish-blue default color to match the "OpenCode vibes" picture -->
+                <input type="color" id="colorPicker" value="#4a5568">
+            </div>
+        </div>
+        
+        <div class="divider"></div>
+
+        <button id="saveBtn">
+            <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            Save 16:9 PNG
+        </button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const colorPicker = document.getElementById('colorPicker');
+        const bgColorPicker = document.getElementById('bgColorPicker');
+        const saveBtn = document.getElementById('saveBtn');
+
+        // Sliders
+        const sizeSlider = document.getElementById('sizeSlider');
+        const complexitySlider = document.getElementById('complexitySlider');
+        const alphaSlider = document.getElementById('alphaSlider');
+
+        // Slider value displays
+        const sizeVal = document.getElementById('sizeVal');
+        const compVal = document.getElementById('compVal');
+        const alphaVal = document.getElementById('alphaVal');
+
+        // Update slider texts
+        sizeSlider.addEventListener('input', () => sizeVal.innerText = parseFloat(sizeSlider.value).toFixed(1));
+        complexitySlider.addEventListener('input', () => compVal.innerText = complexitySlider.value);
+        alphaSlider.addEventListener('input', () => alphaVal.innerText = parseFloat(alphaSlider.value).toFixed(1));
+
+        let width, height;
+        let time = 0;
+        
+        // Generate a larger pool of blobs for complexity support
+        const maxBlobs = 10;
+        const allBlobsConfig = [];
+        
+        for (let i = 0; i < maxBlobs; i++) {
+            allBlobsConfig.push({
+                radiusFactor: 0.3 + Math.random() * 0.6,
+                speedX: (Math.random() - 0.5) * 0.0008,
+                speedY: (Math.random() - 0.5) * 0.0008,
+                offsetX: Math.random(),
+                offsetY: Math.random(),
+                alpha: 0.05 + Math.random() * 0.15
+            });
+        }
+
+        // Keep the original 3 as exact values for a predictable default state
+        allBlobsConfig[0] = { radiusFactor: 0.6, speedX: 0.0003, speedY: 0.0004, offsetX: 0.2, offsetY: 0.3, alpha: 0.15 };
+        allBlobsConfig[1] = { radiusFactor: 0.5, speedX: -0.0002, speedY: 0.0005, offsetX: 0.7, offsetY: 0.6, alpha: 0.1 };
+        allBlobsConfig[2] = { radiusFactor: 0.8, speedX: 0.0004, speedY: -0.0003, offsetX: 0.5, offsetY: 0.5, alpha: 0.08 };
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 0, b: 0 };
+        }
+
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            // Support high DPI displays for a sharper canvas
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function draw(context, w, h, t, hexColor, bgHexColor) {
+            const rgb = hexToRgb(hexColor);
+            const bgRgb = hexToRgb(bgHexColor);
+            
+            // Base background layer (Gradient Color)
+            // Create a subtle base vignette strictly using the background color
+            const cx = w / 2;
+            const cy = h / 2;
+            const maxRadius = Math.max(w, h);
+            
+            const baseGradient = context.createRadialGradient(cx, cy, 0, cx, cy, maxRadius);
+            baseGradient.addColorStop(0, `rgba(${Math.min(255, bgRgb.r + 10)}, ${Math.min(255, bgRgb.g + 10)}, ${Math.min(255, bgRgb.b + 10)}, 1)`);
+            baseGradient.addColorStop(1, bgHexColor);
+            context.fillStyle = baseGradient;
+            context.fillRect(0, 0, w, h);
+
+            // Fetch slider values
+            const sizeMultiplier = parseFloat(sizeSlider.value);
+            const numBlobs = parseInt(complexitySlider.value);
+            const alphaMultiplier = parseFloat(alphaSlider.value);
+
+            // Determine active blobs based on complexity
+            const activeBlobs = allBlobsConfig.slice(0, numBlobs);
+
+            // Second layer: Moving gradients (Primary Color)
+            // Using standard source-over blending so it doesn't mathematically interact/distort the colors
+            activeBlobs.forEach((blob, i) => {
+                const x = w * blob.offsetX + Math.sin(t * blob.speedX + i * 10) * (w * 0.3);
+                const y = h * blob.offsetY + Math.cos(t * blob.speedY + i * 10) * (h * 0.3);
+                const baseRadius = Math.max(w, h) * blob.radiusFactor + Math.sin(t * 0.001 + i) * (maxRadius * 0.1);
+                
+                // Apply modifiers
+                const radius = baseRadius * sizeMultiplier;
+                const alpha = Math.min(1, blob.alpha * alphaMultiplier);
+
+                const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
+                // Strictly use the primary color without any hue variations
+                gradient.addColorStop(0, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`);
+                gradient.addColorStop(0.4, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha * 0.4})`);
+                gradient.addColorStop(1, `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0)`);
+
+                context.fillStyle = gradient;
+                context.beginPath();
+                context.arc(x, y, radius, 0, Math.PI * 2);
+                context.fill();
+            });
+        }
+
+        function animate(timestamp) {
+            time = timestamp;
+            draw(ctx, width, height, time, colorPicker.value, bgColorPicker.value);
+            requestAnimationFrame(animate);
+        }
+
+        requestAnimationFrame(animate);
+
+        // Save functionality
+        saveBtn.addEventListener('click', () => {
+            // Target dimensions for 16:9
+            const targetWidth = 1920;
+            const targetHeight = 1080;
+            
+            const exportCanvas = document.createElement('canvas');
+            exportCanvas.width = targetWidth;
+            exportCanvas.height = targetHeight;
+            const exportCtx = exportCanvas.getContext('2d');
+
+            // Draw current state to 16:9 canvas
+            draw(exportCtx, targetWidth, targetHeight, time, colorPicker.value, bgColorPicker.value);
+
+            // Trigger download
+            const link = document.createElement('a');
+            link.download = `ambient-bg-${colorPicker.value.replace('#', '')}.png`;
+            link.href = exportCanvas.toDataURL('image/png', 1.0);
+            link.click();
+        });
+    </script>
+</body>
+</html>
