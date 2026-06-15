@@ -210,11 +210,29 @@
             height: 16px;
         }
 
+        /* Center Tooltip */
+        .center-tooltip {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 13px;
+            letter-spacing: 2px;
+            pointer-events: none;
+            z-index: 5;
+            user-select: none;
+            text-transform: uppercase;
+            font-weight: 300;
+        }
+
     </style>
 </head>
 <body>
 
     <canvas id="canvas"></canvas>
+
+    <div class="center-tooltip">Press Spacebar to save</div>
 
     <!-- Side panel for sliders -->
     <div class="side-panel">
@@ -387,7 +405,7 @@
         requestAnimationFrame(animate);
 
         // Save functionality
-        saveBtn.addEventListener('click', () => {
+        function saveImage() {
             // Target dimensions for 16:9
             const targetWidth = 1920;
             const targetHeight = 1080;
@@ -405,6 +423,17 @@
             link.download = `ambient-bg-${colorPicker.value.replace('#', '')}.png`;
             link.href = exportCanvas.toDataURL('image/png', 1.0);
             link.click();
+        }
+
+        saveBtn.addEventListener('click', saveImage);
+
+        // Spacebar to save
+        window.addEventListener('keydown', (e) => {
+            // Check if spacebar is pressed and the user isn't typing in an input
+            if (e.code === 'Space' && e.target.tagName !== 'INPUT') {
+                e.preventDefault(); // Prevent page scroll
+                saveImage();
+            }
         });
     </script>
 </body>
